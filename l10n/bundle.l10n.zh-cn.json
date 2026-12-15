@@ -7,7 +7,13 @@
     "ProxyHub: Server URL": "ProxyHub: 服务器地址",
     "ProxyHub: cannot reach {0}. Check the server URL and API key.\n{1}": "ProxyHub: 无法连接到服务器 {0}，请检查地址和 API Key。\n{1}",
     "ProxyHub: connected to {0}, {1} models available.": "ProxyHub: 已连接 {0}，共 {1} 个可用模型。",
-    "ProxyHub: refreshing the model list.": "ProxyHub: 已触发模型列表刷新",
     "ProxyHub: settings saved, but {0} is not reachable: {1}": "ProxyHub: 配置已保存，但无法连接 {0}：{1}",
-    "URL must start with http:// or https://": "URL 必须以 http:// 或 https:// 开头"
+    "URL must start with http:// or https://": "URL 必须以 http:// 或 https:// 开头",
+    "Effort Level": "推理等级",
+    "Speed": "速度",
+    "Standard": "标准",
+    "Use the proxyhub.speed setting": "使用 proxyhub.speed 设置",
+    "ProxyHub: refreshing the model list...": "ProxyHub: 正在刷新模型列表...",
+    "ProxyHub: {0} models available.": "ProxyHub: 共 {0} 个可用模型。",
+    "ProxyHub: model refresh failed, keeping the cached list: {0}": "ProxyHub: 模型刷新失败，继续使用缓存列表：{0}"
 }

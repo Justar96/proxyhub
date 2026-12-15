@@ -62,6 +62,21 @@
                     "default": "http://localhost:8317",
                     "markdownDescription": "%config.serverUrl%"
                 },
+                "proxyhub.api": {
+                    "type": "string",
+                    "default": "auto",
+                    "enum": [
+                        "auto",
+                        "responses",
+                        "chatCompletions"
+                    ],
+                    "markdownEnumDescriptions": [
+                        "%config.api.auto%",
+                        "%config.api.responses%",
+                        "%config.api.chatCompletions%"
+                    ],
+                    "markdownDescription": "%config.api%"
+                },
                 "proxyhub.apiKey": {
                     "type": "string",
                     "default": "",
@@ -89,6 +104,21 @@
                         "max"
                     ],
                     "markdownDescription": "%config.reasoningEffort%"
+                },
+                "proxyhub.speed": {
+                    "type": "string",
+                    "default": "standard",
+                    "enum": [
+                        "standard",
+                        "fast",
+                        "ultrafast"
+                    ],
+                    "markdownEnumDescriptions": [
+                        "%config.speed.standard%",
+                        "%config.speed.fast%",
+                        "%config.speed.ultrafast%"
+                    ],
+                    "markdownDescription": "%config.speed%"
                 },
                 "proxyhub.customTokenLimits": {
                     "type": "array",

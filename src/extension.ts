@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { ModelCacheStore } from './cache';
 import { ProxyHubProvider } from './provider';
 import { ApiKeyStore } from './secrets';
 
@@ -9,7 +10,7 @@ export async function activate(context: vscode.ExtensionContext) {
 	const keys = new ApiKeyStore(context.secrets);
 	await keys.migrateFromSettings(log);
 
-	const provider = new ProxyHubProvider(log, keys);
+	const provider = new ProxyHubProvider(log, keys, new ModelCacheStore(context.globalState));
 	context.subscriptions.push(provider);
 	context.subscriptions.push(vscode.lm.registerLanguageModelChatProvider('proxyhub', provider));
 
@@ -67,9 +68,16 @@ export async function activate(context: vscode.ExtensionContext) {
 	);
 
 	context.subscriptions.push(
-		vscode.commands.registerCommand('proxyhub.refreshModels', () => {
-			provider.refresh();
-			vscode.window.showInformationMessage(vscode.l10n.t('ProxyHub: refreshing the model list.'));
+		vscode.commands.registerCommand('proxyhub.refreshModels', async () => {
+			const result = await vscode.window.withProgress(
+				{ location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('ProxyHub: refreshing the model list...') },
+				() => provider.testConnection()
+			);
+			if (result.ok) {
+				vscode.window.showInformationMessage(vscode.l10n.t('ProxyHub: {0} models available.', result.count));
+			} else {
+				vscode.window.showErrorMessage(vscode.l10n.t('ProxyHub: model refresh failed, keeping the cached list: {0}', result.error));
+			}
 		})
 	);
 

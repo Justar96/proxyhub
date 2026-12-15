@@ -1,10 +1,24 @@
 import * as vscode from "vscode";
 import { TokenLimitRule, findTokenLimits } from "./limits";
 
+export interface ServiceTier {
+    readonly id: string;
+    readonly name: string;
+    readonly description?: string;
+}
+
 /** Model info plus the extra metadata ProxyHub keeps for request building. */
 export interface ProxyHubModel extends vscode.LanguageModelChatInformation {
+    /** True when the entry came from CLIProxyAPI's rich catalog (the server speaks the Codex Responses API). */
+    readonly fromCatalog: boolean;
     /** Reasoning efforts advertised by CLIProxyAPI (e.g. "low", "medium", "high"); empty if unknown. */
     readonly reasoningEfforts: readonly string[];
+    /** Catalog default effort, if any. */
+    readonly defaultEffort?: string;
+    /** Faster service tiers (e.g. `priority`); empty when the model has none. */
+    readonly serviceTiers: readonly ServiceTier[];
+    /** `text.verbosity` to send for models that support it. */
+    readonly verbosity?: string;
 }
 
 /**
@@ -23,7 +37,12 @@ export interface CatalogModel {
     max_output_tokens?: number;
     max_completion_tokens?: number;
     input_modalities?: string[];
-    supported_reasoning_levels?: Array<{ effort?: string } | string>;
+    supported_reasoning_levels?: Array<{ effort?: string; description?: string } | string>;
+    default_reasoning_level?: string;
+    service_tiers?: Array<{ id?: string; name?: string; description?: string } | string>;
+    supports_decisions?: boolean;
+    support_verbosity?: boolean;
+    default_verbosity?: string;
     visibility?: string;
     owned_by?: string;
 }
@@ -90,19 +109,81 @@ export function inferTokenLimits(modelId: string): { contextWindow: number; maxO
     return { contextWindow: DEFAULT_CONTEXT_WINDOW, maxOutput: DEFAULT_MAX_OUTPUT };
 }
 
-function reasoningEfforts(model: CatalogModel): string[] {
-    const out: string[] = [];
+function reasoningLevels(model: CatalogModel): Array<{ effort: string; description?: string }> {
+    const out: Array<{ effort: string; description?: string }> = [];
     for (const entry of model.supported_reasoning_levels ?? []) {
         const effort = (typeof entry === "string" ? entry : entry?.effort ?? "").trim().toLowerCase();
-        if (effort && !out.includes(effort)) {
-            out.push(effort);
+        if (effort && !out.some((l) => l.effort === effort)) {
+            out.push({ effort, description: typeof entry === "string" ? undefined : entry?.description });
         }
     }
     return out;
 }
 
+function serviceTiers(model: CatalogModel): ServiceTier[] {
+    // Same rule as pi-cliproxyapi-provider: Decisions models never get faster tiers.
+    if (model.supports_decisions === true || !Array.isArray(model.service_tiers)) {
+        return [];
+    }
+    const out: ServiceTier[] = [];
+    for (const entry of model.service_tiers) {
+        const id = (typeof entry === "string" ? entry : entry?.id ?? "").trim();
+        if (id && !out.some((t) => t.id === id)) {
+            out.push({ id, name: (typeof entry === "string" ? undefined : entry?.name) || id, description: typeof entry === "string" ? undefined : entry?.description });
+        }
+    }
+    return out;
+}
+
+const EFFORT_LABELS: Record<string, string> = {
+    none: "None",
+    minimal: "Minimal",
+    low: "Low",
+    medium: "Medium",
+    high: "High",
+    xhigh: "Extra High",
+    max: "Max",
+    ultra: "Ultra",
+    persistent: "Persistent",
+};
+
+/** Per-model options shown in the model picker (reasoning effort and speed). */
+function buildConfigurationSchema(levels: Array<{ effort: string; description?: string }>, defaultEffort: string | undefined, tiers: ServiceTier[]): vscode.LanguageModelConfigurationSchema | undefined {
+    const properties: Record<string, Record<string, unknown>> = {};
+    if (levels.length > 0) {
+        properties.reasoningEffort = {
+            type: "string",
+            title: vscode.l10n.t("Effort Level"),
+            enum: levels.map((l) => l.effort),
+            enumItemLabels: levels.map((l) => EFFORT_LABELS[l.effort] ?? l.effort.charAt(0).toUpperCase() + l.effort.slice(1)),
+            enumDescriptions: levels.map((l) => l.description ?? ""),
+            ...(defaultEffort ? { default: defaultEffort } : {}),
+            group: "navigation",
+        };
+    }
+    if (tiers.length > 0) {
+        properties.serviceTier = {
+            type: "string",
+            title: vscode.l10n.t("Speed"),
+            enum: ["default", ...tiers.map((t) => t.id)],
+            enumItemLabels: [vscode.l10n.t("Standard"), ...tiers.map((t) => t.name)],
+            enumDescriptions: [vscode.l10n.t("Use the proxyhub.speed setting"), ...tiers.map((t) => t.description ?? "")],
+            default: "default",
+            group: "navigation",
+        };
+    }
+    return Object.keys(properties).length > 0 ? { properties } : undefined;
+}
+
 /** Maps one `/v1/models` entry (rich catalog or plain OpenAI list) to VS Code model info. Returns undefined for hidden models. */
-export function toModelInfo(model: CatalogModel, serverLabel: string, limitRules?: readonly TokenLimitRule[]): ProxyHubModel | undefined {
+export interface ModelInfoOptions {
+    /** `proxyhub.customTokenLimits` rules. */
+    limitRules?: readonly TokenLimitRule[];
+    /** `proxyhub.reasoningEffort`: becomes the picker default when the model supports it. */
+    preferredEffort?: string;
+}
+
+export function toModelInfo(model: CatalogModel, serverLabel: string, opts: ModelInfoOptions = {}, fromCatalog = true): ProxyHubModel | undefined {
     const id = (model.slug ?? model.id ?? "").trim();
     if (!id) {
         return undefined;
@@ -119,7 +200,7 @@ export function toModelInfo(model: CatalogModel, serverLabel: string, limitRules
     let maxInput = contextWindow - maxOutput;
 
     // User overrides from `proxyhub.customTokenLimits` win over catalog and inferred values.
-    const custom = findTokenLimits(limitRules, id, model.owned_by);
+    const custom = findTokenLimits(opts.limitRules, id, model.owned_by);
     if (custom?.maxOutputTokens) {
         maxOutput = custom.maxOutputTokens;
         if (!custom.maxInputTokens) {
@@ -132,7 +213,14 @@ export function toModelInfo(model: CatalogModel, serverLabel: string, limitRules
 
     const modalities = model.input_modalities?.map((m) => String(m).toLowerCase());
     const imageInput = modalities ? modalities.includes("image") : inferCapabilities(id).imageInput;
-    const efforts = reasoningEfforts(model);
+    const levels = reasoningLevels(model);
+    const efforts = levels.map((l) => l.effort);
+    const defaultLevel = model.default_reasoning_level?.trim().toLowerCase();
+    const defaultEffort = defaultLevel && efforts.includes(defaultLevel) ? defaultLevel : undefined;
+    const tiers = serviceTiers(model);
+    // VS Code sends the schema default when the user has not picked a level, so the setting must live there.
+    const pickerDefault = opts.preferredEffort && efforts.includes(opts.preferredEffort) ? opts.preferredEffort : defaultEffort;
+    const configurationSchema = buildConfigurationSchema(levels, pickerDefault, tiers);
     const name = (model.display_name ?? model.name ?? id).trim() || id;
 
     return {
@@ -148,21 +236,38 @@ export function toModelInfo(model: CatalogModel, serverLabel: string, limitRules
             imageInput,
             toolCalling: inferCapabilities(id).toolCalling,
         },
+        ...(configurationSchema ? { configurationSchema } : {}),
+        fromCatalog,
         reasoningEfforts: efforts,
+        defaultEffort,
+        serviceTiers: tiers,
+        verbosity: model.support_verbosity && model.default_verbosity ? model.default_verbosity : undefined,
     };
 }
 
-export function parseModelsResponse(resp: unknown, serverLabel: string, limitRules?: readonly TokenLimitRule[]): ProxyHubModel[] {
+/** Raw `/v1/models` entries. `fromCatalog` is true for CLIProxyAPI's `{ models: [...] }` catalog shape. */
+export function extractCatalogEntries(resp: unknown): { entries: CatalogModel[]; fromCatalog: boolean } {
     const body = (resp ?? {}) as ModelsResponse;
-    const list = Array.isArray(body.models) ? body.models : Array.isArray(body.data) ? body.data : [];
+    if (Array.isArray(body.models)) {
+        return { entries: body.models, fromCatalog: true };
+    }
+    return { entries: Array.isArray(body.data) ? body.data : [], fromCatalog: false };
+}
+
+export function toModelInfos(entries: readonly CatalogModel[], fromCatalog: boolean, serverLabel: string, opts: ModelInfoOptions = {}): ProxyHubModel[] {
     const seen = new Set<string>();
     const result: ProxyHubModel[] = [];
-    for (const entry of list) {
-        const info = toModelInfo(entry, serverLabel, limitRules);
+    for (const entry of entries) {
+        const info = toModelInfo(entry, serverLabel, opts, fromCatalog);
         if (info && !seen.has(info.id)) {
             seen.add(info.id);
             result.push(info);
         }
     }
     return result;
+}
+
+export function parseModelsResponse(resp: unknown, serverLabel: string, limitRules?: readonly TokenLimitRule[], preferredEffort?: string): ProxyHubModel[] {
+    const { entries, fromCatalog } = extractCatalogEntries(resp);
+    return toModelInfos(entries, fromCatalog, serverLabel, { limitRules, preferredEffort });
 }

@@ -8,10 +8,12 @@ ProxyHub registers a [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)
 
 ## Features
 
-- **Model discovery from the CLIProxyAPI catalog.** ProxyHub reads `/v1/models?client_version=...` to get display names, context windows, output limits, image support and reasoning levels. With a plain OpenAI-compatible server, it guesses these from the model name instead.
+- **Works like the official pi provider.** ProxyHub follows [router-for-me/pi-cliproxyapi-provider](https://github.com/router-for-me/pi-cliproxyapi-provider): it reads the CLIProxyAPI model catalog (`/v1/models?client_version=...`) and sends chat through the Codex Responses API (`/backend-api/codex/responses`). Requests include encrypted reasoning, a prompt cache key and the service tier. With a plain OpenAI-compatible server, it uses `/v1/chat/completions` and guesses model details from the name.
+- **Effort Level and Speed in the model picker.** The available reasoning levels and faster service tiers come from the catalog.
+- **Cached model list.** The last catalog is cached for each server, so models are available right away at startup while a background refresh runs. A model that briefly disappears from the server (for example during a capacity error) stays listed for 7 days.
 - **Agent mode.** Tool calls and tool results are sent back to the server in OpenAI format, so multi-step tool use works. The `toolMode: Required` option is mapped to `tool_choice`.
 - **Images.** Image attachments and images returned by tools are sent to vision models.
-- **Reasoning.** `reasoning_content` is shown as thinking in chat when your VS Code version supports it. You can choose a `reasoning_effort` in settings.
+- **Reasoning.** Reasoning summaries are shown as thinking in chat. On the Responses API, encrypted reasoning is passed back to the same model on later turns.
 - **Streaming with an inactivity timeout.** Long responses are not cut off as long as data keeps arriving.
 - **API key kept in secure storage.** The key is stored in VS Code's SecretStorage (OS keychain), not in `settings.json`.
 - **Token limit overrides.** You can override the token limits for each model with wildcard rules.
@@ -33,9 +35,11 @@ ProxyHub registers a [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)
 
 | Setting | Description |
 |---|---|
-| `proxyhub.serverUrl` | Server URL, e.g. `http://localhost:8317`. A trailing `/v1` is ignored. |
+| `proxyhub.serverUrl` | Server URL, e.g. `http://localhost:8317`. A trailing `/v1` or `/backend-api` is ignored. |
+| `proxyhub.api` | `auto` (default): Codex Responses when the server returns the CLIProxyAPI catalog, otherwise Chat Completions. `responses` or `chatCompletions` forces one. |
 | `proxyhub.requestTimeout` | Seconds without receiving data before a request is aborted (default 120). |
-| `proxyhub.reasoningEffort` | `reasoning_effort` to send (`low`, `medium`, `high`, ...). Empty uses the server default. Only sent to models whose catalog lists that level. |
+| `proxyhub.reasoningEffort` | Default Effort Level (`low`, `medium`, `high`, ...) for models that support it. Empty uses the catalog default. The picker's Effort Level overrides it for each model. |
+| `proxyhub.speed` | `standard`, `fast` (`service_tier: "priority"`) or `ultrafast`. These match pi's `/fast` and `/ultrafast`. Only applies to models whose catalog lists service tiers. The picker's Speed option overrides it for each model. Faster tiers may use more quota. |
 | `proxyhub.customTokenLimits` | Ordered token limit overrides. The first matching rule wins. |
 
 The API key is set with the configure command and stored securely. A key left in the old `proxyhub.apiKey` setting is moved to secure storage automatically and removed from settings. To remove a saved key, run the configure command and enter a single space as the key.
@@ -64,6 +68,8 @@ Run **ProxyHub: Show Log** to open the output channel. Use **Developer: Set Log 
 ## Troubleshooting
 
 - **No models in the picker.** Check that the server is running and that the URL and key are correct. Then run **ProxyHub: Refresh Available Models** and look at **ProxyHub: Show Log**.
+- **A removed model is still listed.** Cached models are kept for 7 days after they disappear from the server. Run **ProxyHub: Refresh Available Models** to update the list right away.
+- **Errors only on the Responses API.** Set `proxyhub.api` to `chatCompletions`.
 - **Wrong context size or image support.** Update CLIProxyAPI so it returns the rich model catalog, or add a `proxyhub.customTokenLimits` rule.
 - **HTTP 401.** Re-enter the API key with the configure command.
 
@@ -72,7 +78,11 @@ Run **ProxyHub: Show Log** to open the output channel. Use **Developer: Set Log 
 ```bash
 npm install
 npm run compile
-xvfb-run -a npm test   # unit tests + an end-to-end test through vscode.lm against a fake server
+xvfb-run -a npm test   # unit tests + end-to-end tests through vscode.lm against a fake server
+
+# Optional: also test against a real CLIProxyAPI. The model's upstream must answer a tool
+# request with an `echo({"x":1})` call, then reply with text containing "after tool".
+PROXYHUB_CPA_URL=http://127.0.0.1:8317 PROXYHUB_CPA_KEY=... PROXYHUB_CPA_MODEL=... xvfb-run -a npm test
 ```
 
 Notes on the VS Code provider API and CLIProxyAPI are in [docs/RESEARCH.md](docs/RESEARCH.md).
@@ -86,7 +96,9 @@ ProxyHub 将 [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)（或�
 
 ## 功能
 
-- 从 CLIProxyAPI 模型目录获取模型名称、上下文窗口、输出上限、图片支持和推理等级；普通 OpenAI 兼容服务则根据模型名称推断。
+- 与官方 [pi-cliproxyapi-provider](https://github.com/router-for-me/pi-cliproxyapi-provider) 一致：从 CLIProxyAPI 模型目录获取模型信息，并通过 Codex Responses API（`/backend-api/codex/responses`）发送请求；普通 OpenAI 兼容服务则使用 `/v1/chat/completions`。
+- 模型选择器中提供 **推理等级** 和 **速度** 选项（来自模型目录）。
+- 按服务器缓存模型列表，启动时立即可用，并在后台刷新；暂时消失的模型会保留 7 天。
 - 支持 Agent 模式：工具调用和工具结果会回传给服务器。
 - 支持图片输入（附件及工具返回的图片）。
 - 在 VS Code 支持时，`reasoning_content` 以思考过程显示；可在设置中选择 `reasoning_effort`。
@@ -103,7 +115,9 @@ ProxyHub 将 [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)（或�
 
 - `proxyhub.serverUrl`：服务器地址。
 - `proxyhub.requestTimeout`：在未收到任何数据的情况下等待多少秒后中止请求。
-- `proxyhub.reasoningEffort`：随请求发送的 `reasoning_effort`。留空使用服务器默认值。
+- `proxyhub.api`：`auto`（默认）、`responses` 或 `chatCompletions`。
+- `proxyhub.reasoningEffort`：模型支持时的默认推理等级；模型选择器中的选择优先。
+- `proxyhub.speed`：`standard`、`fast`（`service_tier: "priority"`）或 `ultrafast`，仅对目录中列出服务等级的模型生效。
 - `proxyhub.customTokenLimits`：Token 上限覆盖规则（见上方英文示例）。
 
 旧的 `proxyhub.apiKey` 设置中的密钥会自动迁移到安全存储，并从设置中删除。要删除已保存的密钥，请运行配置命令并输入单个空格。

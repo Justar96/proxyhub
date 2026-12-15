@@ -7,9 +7,17 @@
     "config.apiKey": "已弃用。API Key 保存在安全存储中，请通过 **ProxyHub: 配置服务器地址和 API Key** 设置。",
     "config.apiKey.deprecated": "现已保存在安全存储中。此处填写的值会被自动迁移并从设置中删除。",
     "config.requestTimeout": "在未收到任何数据的情况下等待多少秒后中止请求。",
-    "config.reasoningEffort": "随请求发送的 `reasoning_effort`。留空使用服务器默认值；仅对 CLIProxyAPI 模型目录中支持该等级的模型生效。",
+    "config.reasoningEffort": "模型选择器未提供推理等级时（旧版 VS Code）使用的 `reasoning_effort`。留空使用服务器默认值；仅对目录中支持该等级的模型生效。",
     "config.customTokenLimits": "按顺序匹配的 Token 上限覆盖规则，首个匹配的规则生效。数值支持 `32000`、`32k`、`1m`。",
     "config.customTokenLimits.pattern": "模型 ID 或 `<provider>::<modelId>`，支持 `*` 通配符，例如 `gpt-6*` 或 `openai::gpt-5*`。服务器返回 `owned_by` 时才匹配 provider 部分。",
     "config.customTokenLimits.maxInputTokens": "最大输入 Token，例如 `200k`。",
-    "config.customTokenLimits.maxOutputTokens": "最大输出 Token，例如 `64k`。"
+    "config.customTokenLimits.maxOutputTokens": "最大输出 Token，例如 `64k`。",
+    "config.api": "聊天请求使用的协议。",
+    "config.api.auto": "服务器返回 CLIProxyAPI 模型目录时使用 Codex Responses API（`/backend-api/codex/responses`，与 pi-cliproxyapi-provider 相同），否则使用 Chat Completions。",
+    "config.api.responses": "始终使用 Codex Responses API。",
+    "config.api.chatCompletions": "始终使用 `/v1/chat/completions`（适用于任意 OpenAI 兼容服务器）。",
+    "config.speed": "为 CLIProxyAPI 目录中列出服务等级的模型设置默认速度。模型选择器中的 **速度** 选项可按模型覆盖。更快的等级可能消耗更多额度。",
+    "config.speed.standard": "不发送 `service_tier`。",
+    "config.speed.fast": "`service_tier: \"priority\"`（对应 pi 的 `/fast`）。",
+    "config.speed.ultrafast": "`service_tier: \"ultrafast\"`（对应 pi 的 `/ultrafast`）。"
 }

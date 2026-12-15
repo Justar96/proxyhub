@@ -7,9 +7,17 @@
     "config.apiKey": "Deprecated. The API key is stored in secure storage; set it with **ProxyHub: Configure Server URL and API Key**.",
     "config.apiKey.deprecated": "Stored in secure storage now. Any value here is moved there automatically and removed from settings.",
     "config.requestTimeout": "Seconds to wait without receiving data before a request is aborted.",
-    "config.reasoningEffort": "`reasoning_effort` sent with each request. Empty uses the server default. Only sent to models whose CLIProxyAPI catalog lists the chosen level.",
+    "config.reasoningEffort": "Fallback `reasoning_effort` when the model picker does not provide one (older VS Code). Empty uses the server default. Only sent to models whose catalog lists the level.",
     "config.customTokenLimits": "Ordered token limit overrides; the first matching rule wins. Values accept `32000`, `32k`, `1m`.",
     "config.customTokenLimits.pattern": "Model ID or `<provider>::<modelId>`, with `*` wildcards, e.g. `gpt-6*` or `openai::gpt-5*`. The provider part matches `owned_by` when the server reports it.",
     "config.customTokenLimits.maxInputTokens": "Maximum input tokens, e.g. `200k`.",
-    "config.customTokenLimits.maxOutputTokens": "Maximum output tokens, e.g. `64k`."
+    "config.customTokenLimits.maxOutputTokens": "Maximum output tokens, e.g. `64k`.",
+    "config.api": "Wire protocol for chat requests.",
+    "config.api.auto": "Codex Responses API (`/backend-api/codex/responses`, as pi-cliproxyapi-provider uses) when the server returns CLIProxyAPI's model catalog, otherwise Chat Completions.",
+    "config.api.responses": "Always use the Codex Responses API.",
+    "config.api.chatCompletions": "Always use `/v1/chat/completions` (works with any OpenAI-compatible server).",
+    "config.speed": "Default speed for models whose CLIProxyAPI catalog lists service tiers. The model picker's **Speed** option overrides it per model. Faster tiers may use more quota.",
+    "config.speed.standard": "No `service_tier`.",
+    "config.speed.fast": "`service_tier: \"priority\"` (pi's `/fast`).",
+    "config.speed.ultrafast": "`service_tier: \"ultrafast\"` (pi's `/ultrafast`)."
 }

@@ -6,6 +6,13 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ## [Unreleased]
 
+- Follows router-for-me/pi-cliproxyapi-provider: chat goes through the Codex Responses API (`/backend-api/codex/responses`) when the server returns CLIProxyAPI's catalog (`proxyhub.api`, default `auto`). Requests use `store:false`, a developer message, `include: ["reasoning.encrypted_content"]`, `prompt_cache_key` and `service_tier`.
+- Encrypted reasoning is passed back to the model that produced it; reasoning summaries are streamed as thinking.
+- Model picker gets **Effort Level** and **Speed** options from the catalog (`configurationSchema`); `proxyhub.reasoningEffort` becomes the picker default.
+- New `proxyhub.speed` (standard / fast / ultrafast), matching pi's `/fast` and `/ultrafast`.
+- Model list is cached per server in global state, served immediately and refreshed in the background; models missing from a refresh stay listed for 7 days. **Refresh Available Models** forces a refresh.
+- Tested against CLIProxyAPI 8.1.27 with an OpenAI-compatible upstream (optional test suite).
+
 - Renamed to ProxyHub (vendor `proxyhub`, settings and commands under `proxyhub.*`).
 - Agent mode: assistant tool calls and tool results are now sent back to the server, so multi-turn tool use works.
 - System prompts are sent as `system` messages instead of `assistant`.
