@@ -40,6 +40,7 @@
 - `proxyhub.serverUrl`: CLIProxyAPI 服务器的地址。
 - `proxyhub.apiKey`: 访问服务器所需的 API Key（可选）。
 - `proxyhub.requestTimeout`: 请求超时时间（秒）。
+- `proxyhub.reasoningEffort`: 发送的 `reasoning_effort`，留空使用服务器默认值；仅对 CLIProxyAPI 模型目录中支持该等级的模型生效。
 - `proxyhub.logUsageStats`: 当响应结尾携带 usage 统计时，是否在 ProxyHub 输出面板记录 usage JSON。
 - `proxyhub.logToolCalls`: 当响应返回工具调用时，是否在 ProxyHub 输出面板记录工具函数名与参数。
 - `proxyhub.logLevel`: 输出面板日志等级，可选 `debug` / `info` / `warn` / `error` / `metric`，仅显示大于或等于当前等级的日志。
@@ -120,6 +121,7 @@ This extension contributes the following settings:
 - `proxyhub.serverUrl`: The URL of your CLIProxyAPI server.
 - `proxyhub.apiKey`: The API Key required to access the server (optional).
 - `proxyhub.requestTimeout`: Request timeout in seconds.
+- `proxyhub.reasoningEffort`: `reasoning_effort` to send. Empty uses the server default. Only applied to models whose CLIProxyAPI catalog lists that level.
 - `proxyhub.logUsageStats`: Whether to log the final response usage JSON to the ProxyHub output channel when usage stats are present.
 - `proxyhub.logToolCalls`: Whether to log tool function names and parameters to the ProxyHub output channel when tool calls are returned.
 - `proxyhub.logLevel`: Output panel log level. Available values: `debug` / `info` / `warn` / `error` / `metric`. Only logs at or above the selected level are shown.

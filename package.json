@@ -9,7 +9,7 @@
         "url": "https://github.com/Justar96/proxyhub"
     },
     "engines": {
-        "vscode": "^1.103.0"
+        "vscode": "^1.106.0"
     },
     "categories": [
         "AI",
@@ -68,6 +68,21 @@
                     "description": "请求超时时间（秒）",
                     "minimum": 10,
                     "maximum": 600
+                },
+                "proxyhub.reasoningEffort": {
+                    "type": "string",
+                    "default": "",
+                    "enum": [
+                        "",
+                        "none",
+                        "minimal",
+                        "low",
+                        "medium",
+                        "high",
+                        "xhigh",
+                        "max"
+                    ],
+                    "markdownDescription": "Reasoning effort sent as `reasoning_effort`. Empty uses the server default. Only sent to models whose CLIProxyAPI catalog lists the chosen level."
                 }
             }
         }
@@ -81,7 +96,7 @@
         "test": "vscode-test"
     },
     "devDependencies": {
-        "@types/vscode": "^1.103.0",
+        "@types/vscode": "~1.106.0",
         "@types/mocha": "^10.0.10",
         "@types/node": "22.x",
         "typescript-eslint": "^8.56.1",

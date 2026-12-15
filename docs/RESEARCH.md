@@ -43,7 +43,16 @@ interface LanguageModelChatProvider<T extends LanguageModelChatInformation> {
 
 Pattern used by providers that ship on the Marketplace (for example Unify Chat Provider): list the proposals in `enabledApiProposals`. VS Code then asks the user to allow them. The extension must still work without them, so feature-detect at runtime (`'LanguageModelThinkingPart' in vscode`).
 
-## Gaps in the upstream code (fix first)
+## CLIProxyAPI specifics
+
+- `GET /v1/models` returns only `id/object/created/owned_by`.
+- `GET /v1/models?client_version=<anything>` returns the **rich catalog** (`{ models: [...] }`, Codex client format, synthesized for every routed provider). It includes `slug`, `display_name`, `description`, `context_window`, `max_tokens`, `input_modalities`, `supported_reasoning_levels[].effort`, and `visibility: "hide"`. A non-dotted version string keeps the modern reasoning levels (`max`, `ultra`). `pi` also adds `supports_decisions` and `cpa_capabilities.web_search`.
+  This is what router-for-me/pi-cliproxyapi-provider uses. ProxyHub sends `client_version=proxyhub`.
+- Chat Completions streams reasoning as `choices[0].delta.reasoning_content` and accepts `reasoning_effort` in requests.
+- pi-cliproxyapi-provider sends inference to `{root}/backend-api/codex/responses` (Responses API, with optional WebSocket and `service_tier` for fast mode). ProxyHub currently uses `/v1/chat/completions`, which CLIProxyAPI translates for every provider.
+- The management API is moving from `/v0/management` to `/v8/management` on 2027-01-01.
+
+## Gaps in the upstream code (1–5 fixed in ProxyHub; 6 partly: catalog metadata, no user overrides yet)
 
 1. `convertMessages` keeps only text parts. **Tool calls and tool results are dropped**, so multi-turn agent mode cannot work.
 2. Any role that is not User is mapped to `assistant`, so the system prompt (role 3) becomes an assistant message.

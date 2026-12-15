@@ -2,7 +2,9 @@ import * as vscode from 'vscode';
 import { ProxyHubProvider } from './provider';
 
 export function activate(context: vscode.ExtensionContext) {
-	const provider = new ProxyHubProvider();
+	const log = vscode.window.createOutputChannel('ProxyHub', { log: true });
+	context.subscriptions.push(log);
+	const provider = new ProxyHubProvider(log);
 
 	// 注册 Language Model Chat Provider
 	context.subscriptions.push(
