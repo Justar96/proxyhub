@@ -55,7 +55,7 @@ Pattern used by providers that ship on the Marketplace (for example Unify Chat P
 - The VS Code extension host forwards `configurationSchema` and `modelConfiguration` without checking the `chatProvider` proposal (only `editTools`, `apiType` and `requiresAuthorization` are gated). It also accepts `LanguageModelThinkingPart` from any provider. Copilot round-trips thinking parts (text, id, metadata) to extension providers and sets `includeEncryptedThinking: true`. VS Code applies schema defaults to `modelConfiguration`, so a provider cannot tell "not picked" from "picked the default".
 - The management API is moving from `/v0/management` to `/v8/management` on 2027-01-01.
 
-## Gaps in the upstream code (1–8 fixed in ProxyHub; 9 open)
+## Gaps in the upstream code (all fixed in ProxyHub; ProxyHub is MIT-licensed)
 
 1. `convertMessages` keeps only text parts. **Tool calls and tool results are dropped**, so multi-turn agent mode cannot work.
 2. Any role that is not User is mapped to `assistant`, so the system prompt (role 3) becomes an assistant message.

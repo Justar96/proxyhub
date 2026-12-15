@@ -130,4 +130,4 @@ ProxyHub 将 [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)（或�
 
 ## License
 
-Not yet licensed. The upstream repository does not include a license file.
+[MIT](LICENSE)
