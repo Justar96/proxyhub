@@ -10,3 +10,6 @@ vsc-extension-quickstart.md
 **/*.ts
 **/.vscode-test.*
 docs/**
+resources/**
+!resources/language_models.png
+out/test/**

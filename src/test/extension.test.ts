@@ -4,6 +4,7 @@ import { AddressInfo } from "net";
 import * as vscode from "vscode";
 import { parseModelsResponse } from "../catalog";
 import { convertMessages, convertTools } from "../convert";
+import { findTokenLimits, parseTokenCount, patternMatches } from "../limits";
 import { ChatCompletionStreamParser } from "../stream";
 
 type Msg = vscode.LanguageModelChatRequestMessage;
@@ -167,13 +168,64 @@ suite("catalog", () => {
     });
 });
 
+suite("token limits", () => {
+    test("parses counts with k/m suffixes", () => {
+        assert.strictEqual(parseTokenCount("32k"), 32000);
+        assert.strictEqual(parseTokenCount("1.5M"), 1500000);
+        assert.strictEqual(parseTokenCount(" 8192 "), 8192);
+        assert.strictEqual(parseTokenCount(4096), 4096);
+        assert.strictEqual(parseTokenCount("abc"), undefined);
+        assert.strictEqual(parseTokenCount("0"), undefined);
+    });
+
+    test("matches plain and provider-qualified patterns", () => {
+        assert.ok(patternMatches("gpt-6*", "gpt-6.1-sol"));
+        assert.ok(!patternMatches("gpt-6*", "xgpt-6"));
+        assert.ok(patternMatches("openai::gpt-5*", "gpt-5.2", "openai"));
+        assert.ok(!patternMatches("openai::gpt-5*", "gpt-5.2", "azure"));
+        assert.ok(patternMatches("openai::gpt-5*", "gpt-5.2"), "provider part ignored when owned_by is unknown");
+        assert.ok(patternMatches("claude.v1", "CLAUDE.V1"));
+        assert.ok(!patternMatches("claude.v1", "claudeXv1"), "dots are literal");
+    });
+
+    test("first matching rule wins and catalog values are overridden", () => {
+        const rules = [
+            { pattern: "gpt-6.1*", maxInputTokens: "100k" },
+            { pattern: "gpt-*", maxInputTokens: "1m", maxOutputTokens: "64k" },
+        ];
+        assert.deepStrictEqual(findTokenLimits(rules, "gpt-6.1-sol"), { maxInputTokens: 100000, maxOutputTokens: undefined });
+        const [a, b] = parseModelsResponse(
+            {
+                models: [
+                    { slug: "gpt-6.1-sol", context_window: 400000, max_tokens: 128000 },
+                    { slug: "gpt-5", context_window: 400000, max_tokens: 128000 },
+                ],
+            },
+            "srv",
+            rules,
+        );
+        assert.strictEqual(a.maxInputTokens, 100000);
+        assert.strictEqual(a.maxOutputTokens, 128000);
+        assert.strictEqual(b.maxInputTokens, 1000000);
+        assert.strictEqual(b.maxOutputTokens, 64000);
+    });
+
+    test("output-only override recomputes input from the context window", () => {
+        const [m] = parseModelsResponse({ models: [{ slug: "m", context_window: 200000, max_tokens: 8000 }] }, "srv", [{ pattern: "m", maxOutputTokens: "50k" }]);
+        assert.strictEqual(m.maxOutputTokens, 50000);
+        assert.strictEqual(m.maxInputTokens, 150000);
+    });
+});
+
 suite("end to end through vscode.lm", () => {
     let server: http.Server;
     let lastBody: Record<string, unknown> | undefined;
     let lastQuery = "";
+    let lastAuth: string | undefined;
 
     suiteSetup(async () => {
         server = http.createServer((req, res) => {
+            lastAuth = req.headers.authorization;
             if (req.method === "GET" && req.url?.startsWith("/v1/models")) {
                 lastQuery = req.url;
                 res.setHeader("Content-Type", "application/json");
@@ -197,6 +249,8 @@ suite("end to end through vscode.lm", () => {
         const cfg = vscode.workspace.getConfiguration("proxyhub");
         await cfg.update("serverUrl", `http://127.0.0.1:${port}`, vscode.ConfigurationTarget.Global);
         await cfg.update("reasoningEffort", "high", vscode.ConfigurationTarget.Global);
+        // A plain-text key in settings must be migrated to secure storage and removed.
+        await cfg.update("apiKey", "sk-test", vscode.ConfigurationTarget.Global);
     });
 
     suiteTeardown(async () => {
@@ -204,6 +258,7 @@ suite("end to end through vscode.lm", () => {
         const cfg = vscode.workspace.getConfiguration("proxyhub");
         await cfg.update("serverUrl", undefined, vscode.ConfigurationTarget.Global);
         await cfg.update("reasoningEffort", undefined, vscode.ConfigurationTarget.Global);
+        await cfg.update("apiKey", undefined, vscode.ConfigurationTarget.Global);
     });
 
     test("model is discoverable and a request streams text and tool calls", async function () {
@@ -234,6 +289,15 @@ suite("end to end through vscode.lm", () => {
 
         assert.ok(lastBody);
         assert.strictEqual(lastBody.model, "fake-model");
+        assert.strictEqual(lastAuth, "Bearer sk-test", "API key from secure storage is sent");
+        let stored: unknown = "sk-test";
+        for (let i = 0; i < 40 && stored !== undefined; i++) {
+            stored = vscode.workspace.getConfiguration("proxyhub").inspect("apiKey")?.globalValue;
+            if (stored !== undefined) {
+                await new Promise((r) => setTimeout(r, 100));
+            }
+        }
+        assert.strictEqual(stored, undefined, "plain-text key removed from settings");
         assert.strictEqual(lastBody.reasoning_effort, "high");
         assert.deepStrictEqual(lastBody.messages, [{ role: "user", content: "ping" }]);
         assert.strictEqual((lastBody.tools as unknown[]).length, 1);

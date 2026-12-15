@@ -16,5 +16,11 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - New `proxyhub.reasoningEffort` setting.
 - Request timeout is now an inactivity timeout, so long streams are not cut off.
 - Requires VS Code 1.106+.
+- API key is stored in SecretStorage; a key in the old `proxyhub.apiKey` setting is migrated and removed from settings.
+- `proxyhub.customTokenLimits` is implemented (ordered wildcard rules, `32k`/`1m` values).
+- The configure command tests the connection and reports the model count; new **ProxyHub: Show Log** command.
+- Logging uses a log output channel (`info`/`debug`/`trace` via the standard log level); the undocumented `logUsageStats`, `logToolCalls` and `logLevel` settings were dropped from the docs.
+- English UI with Simplified Chinese translations (`package.nls.zh-cn.json`, `l10n/bundle.l10n.zh-cn.json`).
+- README rewritten; the unused settings webview and screenshots are no longer packaged.
 
 - Initial release

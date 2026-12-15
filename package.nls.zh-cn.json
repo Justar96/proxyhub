@@ -1,0 +1,15 @@
+{
+    "description": "将 CLIProxyAPI（Claude、GPT、Gemini、Grok、Kimi 等）作为 VS Code Copilot Chat 的语言模型提供商。",
+    "command.manage": "配置服务器地址和 API Key",
+    "command.refreshModels": "刷新可用模型列表",
+    "command.showLog": "显示日志",
+    "config.serverUrl": "CLIProxyAPI 服务器地址，例如 `http://localhost:8317`。末尾的 `/v1` 会被忽略。",
+    "config.apiKey": "已弃用。API Key 保存在安全存储中，请通过 **ProxyHub: 配置服务器地址和 API Key** 设置。",
+    "config.apiKey.deprecated": "现已保存在安全存储中。此处填写的值会被自动迁移并从设置中删除。",
+    "config.requestTimeout": "在未收到任何数据的情况下等待多少秒后中止请求。",
+    "config.reasoningEffort": "随请求发送的 `reasoning_effort`。留空使用服务器默认值；仅对 CLIProxyAPI 模型目录中支持该等级的模型生效。",
+    "config.customTokenLimits": "按顺序匹配的 Token 上限覆盖规则，首个匹配的规则生效。数值支持 `32000`、`32k`、`1m`。",
+    "config.customTokenLimits.pattern": "模型 ID 或 `<provider>::<modelId>`，支持 `*` 通配符，例如 `gpt-6*` 或 `openai::gpt-5*`。服务器返回 `owned_by` 时才匹配 provider 部分。",
+    "config.customTokenLimits.maxInputTokens": "最大输入 Token，例如 `200k`。",
+    "config.customTokenLimits.maxOutputTokens": "最大输出 Token，例如 `64k`。"
+}

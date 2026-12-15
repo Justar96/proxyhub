@@ -1,7 +1,7 @@
 {
     "name": "proxyhub",
     "displayName": "ProxyHub",
-    "description": "将 CLIProxyAPI 作为 VS Code Copilot 的自定义语言模型提供商，使用 Gemini、GPT、Claude 等大模型",
+    "description": "%description%",
     "version": "0.1.0",
     "publisher": "justar96",
     "repository": {
@@ -40,12 +40,17 @@
         "commands": [
             {
                 "command": "proxyhub.manage",
-                "title": "配置服务器地址和 API Key",
+                "title": "%command.manage%",
                 "category": "ProxyHub"
             },
             {
                 "command": "proxyhub.refreshModels",
-                "title": "刷新可用模型列表",
+                "title": "%command.refreshModels%",
+                "category": "ProxyHub"
+            },
+            {
+                "command": "proxyhub.showLog",
+                "title": "%command.showLog%",
                 "category": "ProxyHub"
             }
         ],
@@ -55,19 +60,20 @@
                 "proxyhub.serverUrl": {
                     "type": "string",
                     "default": "http://localhost:8317",
-                    "description": "CLIProxyAPI 服务器地址（例如 http://localhost:8317）"
+                    "markdownDescription": "%config.serverUrl%"
                 },
                 "proxyhub.apiKey": {
                     "type": "string",
                     "default": "",
-                    "markdownDescription": "CLIProxyAPI 的 API Key。如果服务器未配置访问密钥，可留空。"
+                    "markdownDeprecationMessage": "%config.apiKey.deprecated%",
+                    "markdownDescription": "%config.apiKey%"
                 },
                 "proxyhub.requestTimeout": {
                     "type": "number",
                     "default": 120,
-                    "description": "请求超时时间（秒）",
                     "minimum": 10,
-                    "maximum": 600
+                    "maximum": 600,
+                    "markdownDescription": "%config.requestTimeout%"
                 },
                 "proxyhub.reasoningEffort": {
                     "type": "string",
@@ -82,7 +88,41 @@
                         "xhigh",
                         "max"
                     ],
-                    "markdownDescription": "Reasoning effort sent as `reasoning_effort`. Empty uses the server default. Only sent to models whose CLIProxyAPI catalog lists the chosen level."
+                    "markdownDescription": "%config.reasoningEffort%"
+                },
+                "proxyhub.customTokenLimits": {
+                    "type": "array",
+                    "default": [],
+                    "markdownDescription": "%config.customTokenLimits%",
+                    "items": {
+                        "type": "object",
+                        "required": [
+                            "pattern"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                            "pattern": {
+                                "type": "string",
+                                "markdownDescription": "%config.customTokenLimits.pattern%"
+                            },
+                            "maxInputTokens": {
+                                "type": [
+                                    "string",
+                                    "number"
+                                ],
+                                "pattern": "^\\s*\\d+(\\.\\d+)?\\s*[kKmM]?\\s*$",
+                                "markdownDescription": "%config.customTokenLimits.maxInputTokens%"
+                            },
+                            "maxOutputTokens": {
+                                "type": [
+                                    "string",
+                                    "number"
+                                ],
+                                "pattern": "^\\s*\\d+(\\.\\d+)?\\s*[kKmM]?\\s*$",
+                                "markdownDescription": "%config.customTokenLimits.maxOutputTokens%"
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -104,5 +144,6 @@
         "typescript": "^5.9.3",
         "@vscode/test-cli": "^0.0.12",
         "@vscode/test-electron": "^2.5.2"
-    }
+    },
+    "l10n": "./l10n"
 }

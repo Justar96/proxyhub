@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { TokenLimitRule, findTokenLimits } from "./limits";
 
 /** Model info plus the extra metadata ProxyHub keeps for request building. */
 export interface ProxyHubModel extends vscode.LanguageModelChatInformation {
@@ -101,7 +102,7 @@ function reasoningEfforts(model: CatalogModel): string[] {
 }
 
 /** Maps one `/v1/models` entry (rich catalog or plain OpenAI list) to VS Code model info. Returns undefined for hidden models. */
-export function toModelInfo(model: CatalogModel, serverLabel: string): ProxyHubModel | undefined {
+export function toModelInfo(model: CatalogModel, serverLabel: string, limitRules?: readonly TokenLimitRule[]): ProxyHubModel | undefined {
     const id = (model.slug ?? model.id ?? "").trim();
     if (!id) {
         return undefined;
@@ -115,6 +116,19 @@ export function toModelInfo(model: CatalogModel, serverLabel: string): ProxyHubM
     let maxOutput = positive(model.max_tokens, model.max_output_tokens, model.max_completion_tokens) ?? inferred.maxOutput;
     // Leave at least half of the window for input when the catalog's output limit is very large.
     maxOutput = Math.min(maxOutput, Math.floor(contextWindow / 2));
+    let maxInput = contextWindow - maxOutput;
+
+    // User overrides from `proxyhub.customTokenLimits` win over catalog and inferred values.
+    const custom = findTokenLimits(limitRules, id, model.owned_by);
+    if (custom?.maxOutputTokens) {
+        maxOutput = custom.maxOutputTokens;
+        if (!custom.maxInputTokens) {
+            maxInput = Math.max(1, contextWindow - maxOutput);
+        }
+    }
+    if (custom?.maxInputTokens) {
+        maxInput = custom.maxInputTokens;
+    }
 
     const modalities = model.input_modalities?.map((m) => String(m).toLowerCase());
     const imageInput = modalities ? modalities.includes("image") : inferCapabilities(id).imageInput;
@@ -126,7 +140,7 @@ export function toModelInfo(model: CatalogModel, serverLabel: string): ProxyHubM
         name,
         family: inferFamily(id),
         version: "1.0.0",
-        maxInputTokens: contextWindow - maxOutput,
+        maxInputTokens: maxInput,
         maxOutputTokens: maxOutput,
         tooltip: model.description?.trim() || `${id} via ${serverLabel}`,
         detail: "ProxyHub",
@@ -138,13 +152,13 @@ export function toModelInfo(model: CatalogModel, serverLabel: string): ProxyHubM
     };
 }
 
-export function parseModelsResponse(resp: unknown, serverLabel: string): ProxyHubModel[] {
+export function parseModelsResponse(resp: unknown, serverLabel: string, limitRules?: readonly TokenLimitRule[]): ProxyHubModel[] {
     const body = (resp ?? {}) as ModelsResponse;
     const list = Array.isArray(body.models) ? body.models : Array.isArray(body.data) ? body.data : [];
     const seen = new Set<string>();
     const result: ProxyHubModel[] = [];
     for (const entry of list) {
-        const info = toModelInfo(entry, serverLabel);
+        const info = toModelInfo(entry, serverLabel, limitRules);
         if (info && !seen.has(info.id)) {
             seen.add(info.id);
             result.push(info);

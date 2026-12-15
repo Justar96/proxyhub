@@ -52,7 +52,7 @@ Pattern used by providers that ship on the Marketplace (for example Unify Chat P
 - pi-cliproxyapi-provider sends inference to `{root}/backend-api/codex/responses` (Responses API, with optional WebSocket and `service_tier` for fast mode). ProxyHub currently uses `/v1/chat/completions`, which CLIProxyAPI translates for every provider.
 - The management API is moving from `/v0/management` to `/v8/management` on 2027-01-01.
 
-## Gaps in the upstream code (1–5 fixed in ProxyHub; 6 partly: catalog metadata, no user overrides yet)
+## Gaps in the upstream code (1–8 fixed in ProxyHub; 9 open)
 
 1. `convertMessages` keeps only text parts. **Tool calls and tool results are dropped**, so multi-turn agent mode cannot work.
 2. Any role that is not User is mapped to `assistant`, so the system prompt (role 3) becomes an assistant message.

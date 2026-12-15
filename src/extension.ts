@@ -1,68 +1,93 @@
 import * as vscode from 'vscode';
 import { ProxyHubProvider } from './provider';
+import { ApiKeyStore } from './secrets';
 
-export function activate(context: vscode.ExtensionContext) {
+export async function activate(context: vscode.ExtensionContext) {
 	const log = vscode.window.createOutputChannel('ProxyHub', { log: true });
 	context.subscriptions.push(log);
-	const provider = new ProxyHubProvider(log);
 
-	// 注册 Language Model Chat Provider
-	context.subscriptions.push(
-		vscode.lm.registerLanguageModelChatProvider('proxyhub', provider)
-	);
+	const keys = new ApiKeyStore(context.secrets);
+	await keys.migrateFromSettings(log);
 
-	// 命令：打开配置界面
+	const provider = new ProxyHubProvider(log, keys);
+	context.subscriptions.push(provider);
+	context.subscriptions.push(vscode.lm.registerLanguageModelChatProvider('proxyhub', provider));
+
 	context.subscriptions.push(
 		vscode.commands.registerCommand('proxyhub.manage', async () => {
 			const cfg = vscode.workspace.getConfiguration('proxyhub');
 			const currentUrl = cfg.get<string>('serverUrl') || 'http://localhost:8317';
-			const currentKey = cfg.get<string>('apiKey') || '';
 
 			const url = await vscode.window.showInputBox({
-				title: 'ProxyHub: 服务器地址',
-				prompt: '输入 CLIProxyAPI 服务器地址',
+				title: vscode.l10n.t('ProxyHub: Server URL'),
+				prompt: vscode.l10n.t('CLIProxyAPI (or any OpenAI-compatible) server URL'),
 				value: currentUrl,
+				ignoreFocusOut: true,
 				validateInput: (v) => {
-					try { new URL(v); return null; }
-					catch { return '请输入有效的 URL（例如 http://localhost:8317）'; }
+					try {
+						const u = new URL(v);
+						return u.protocol === 'http:' || u.protocol === 'https:' ? null : vscode.l10n.t('URL must start with http:// or https://');
+					} catch {
+						return vscode.l10n.t('Enter a valid URL, e.g. http://localhost:8317');
+					}
 				}
 			});
-			if (url === undefined) { return; }
+			if (url === undefined) {
+				return;
+			}
 
+			const hasKey = !!(await keys.get());
 			const key = await vscode.window.showInputBox({
-				title: 'ProxyHub: API Key',
-				prompt: '输入 API Key（如果服务器未配置访问密钥，可留空）',
-				value: currentKey,
+				title: vscode.l10n.t('ProxyHub: API Key'),
+				prompt: hasKey
+					? vscode.l10n.t('A key is saved. Leave empty to keep it, or enter a new key. Enter a single space to remove it.')
+					: vscode.l10n.t('API key (leave empty if the server does not require one)'),
 				password: true,
+				ignoreFocusOut: true,
 			});
-			if (key === undefined) { return; }
+			if (key === undefined) {
+				return;
+			}
 
 			await cfg.update('serverUrl', url, vscode.ConfigurationTarget.Global);
-			await cfg.update('apiKey', key, vscode.ConfigurationTarget.Global);
+			if (key === ' ') {
+				await keys.delete();
+			} else if (key) {
+				await keys.set(key.trim());
+			}
 
 			provider.refresh();
-			vscode.window.showInformationMessage(`ProxyHub: 配置已保存，服务器 ${url}`);
-		})
-	);
-
-	// 命令：手动刷新模型列表
-	context.subscriptions.push(
-		vscode.commands.registerCommand('proxyhub.refreshModels', () => {
-			provider.refresh();
-			vscode.window.showInformationMessage('ProxyHub: 已触发模型列表刷新');
-		})
-	);
-
-	// 配置变更时自动刷新模型列表
-	context.subscriptions.push(
-		vscode.workspace.onDidChangeConfiguration(e => {
-			if (e.affectsConfiguration('proxyhub')) {
-				provider.refresh();
+			const result = await provider.testConnection();
+			if (result.ok) {
+				vscode.window.showInformationMessage(vscode.l10n.t('ProxyHub: connected to {0}, {1} models available.', url, result.count));
+			} else {
+				vscode.window.showWarningMessage(vscode.l10n.t('ProxyHub: settings saved, but {0} is not reachable: {1}', url, result.error));
 			}
 		})
 	);
 
-	context.subscriptions.push(provider);
+	context.subscriptions.push(
+		vscode.commands.registerCommand('proxyhub.refreshModels', () => {
+			provider.refresh();
+			vscode.window.showInformationMessage(vscode.l10n.t('ProxyHub: refreshing the model list.'));
+		})
+	);
+
+	context.subscriptions.push(
+		vscode.commands.registerCommand('proxyhub.showLog', () => log.show())
+	);
+
+	context.subscriptions.push(
+		vscode.workspace.onDidChangeConfiguration(async (e) => {
+			if (e.affectsConfiguration('proxyhub.apiKey')) {
+				await keys.migrateFromSettings(log);
+			}
+			if (e.affectsConfiguration('proxyhub')) {
+				provider.refresh();
+			}
+		}),
+		keys.onDidChange(() => provider.refresh())
+	);
 }
 
 export function deactivate() {}

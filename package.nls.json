@@ -1,0 +1,15 @@
+{
+    "description": "Use CLIProxyAPI (Claude, GPT, Gemini, Grok, Kimi and more) as a language model provider in VS Code Copilot Chat.",
+    "command.manage": "Configure Server URL and API Key",
+    "command.refreshModels": "Refresh Available Models",
+    "command.showLog": "Show Log",
+    "config.serverUrl": "CLIProxyAPI server URL, e.g. `http://localhost:8317`. A trailing `/v1` is ignored.",
+    "config.apiKey": "Deprecated. The API key is stored in secure storage; set it with **ProxyHub: Configure Server URL and API Key**.",
+    "config.apiKey.deprecated": "Stored in secure storage now. Any value here is moved there automatically and removed from settings.",
+    "config.requestTimeout": "Seconds to wait without receiving data before a request is aborted.",
+    "config.reasoningEffort": "`reasoning_effort` sent with each request. Empty uses the server default. Only sent to models whose CLIProxyAPI catalog lists the chosen level.",
+    "config.customTokenLimits": "Ordered token limit overrides; the first matching rule wins. Values accept `32000`, `32k`, `1m`.",
+    "config.customTokenLimits.pattern": "Model ID or `<provider>::<modelId>`, with `*` wildcards, e.g. `gpt-6*` or `openai::gpt-5*`. The provider part matches `owned_by` when the server reports it.",
+    "config.customTokenLimits.maxInputTokens": "Maximum input tokens, e.g. `200k`.",
+    "config.customTokenLimits.maxOutputTokens": "Maximum output tokens, e.g. `64k`."
+}

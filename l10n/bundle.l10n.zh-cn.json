@@ -1,0 +1,13 @@
+{
+    "A key is saved. Leave empty to keep it, or enter a new key. Enter a single space to remove it.": "已保存密钥。留空保持不变，输入新密钥以替换，输入单个空格以删除。",
+    "API key (leave empty if the server does not require one)": "API Key（如果服务器未配置访问密钥，可留空）",
+    "CLIProxyAPI (or any OpenAI-compatible) server URL": "CLIProxyAPI（或任意 OpenAI 兼容）服务器地址",
+    "Enter a valid URL, e.g. http://localhost:8317": "请输入有效的 URL（例如 http://localhost:8317）",
+    "ProxyHub: API Key": "ProxyHub: API Key",
+    "ProxyHub: Server URL": "ProxyHub: 服务器地址",
+    "ProxyHub: cannot reach {0}. Check the server URL and API key.\n{1}": "ProxyHub: 无法连接到服务器 {0}，请检查地址和 API Key。\n{1}",
+    "ProxyHub: connected to {0}, {1} models available.": "ProxyHub: 已连接 {0}，共 {1} 个可用模型。",
+    "ProxyHub: refreshing the model list.": "ProxyHub: 已触发模型列表刷新",
+    "ProxyHub: settings saved, but {0} is not reachable: {1}": "ProxyHub: 配置已保存，但无法连接 {0}：{1}",
+    "URL must start with http:// or https://": "URL 必须以 http:// 或 https:// 开头"
+}
