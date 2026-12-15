@@ -95,7 +95,7 @@ function inferTokenLimits(modelId: string): { maxInputTokens: number; maxOutputT
 }
 
 function getConfig() {
-    const cfg = vscode.workspace.getConfiguration("cliproxy");
+    const cfg = vscode.workspace.getConfiguration("proxyhub");
     const serverUrl = (cfg.get<string>("serverUrl") || "http://localhost:8317").replace(/\/$/, "");
     const apiKey = cfg.get<string>("apiKey") || "";
     const timeoutMs = (cfg.get<number>("requestTimeout") || 120) * 1000;
@@ -148,7 +148,7 @@ function convertMessages(messages: readonly vscode.LanguageModelChatRequestMessa
     });
 }
 
-export class CLIProxyProvider implements vscode.LanguageModelChatProvider {
+export class ProxyHubProvider implements vscode.LanguageModelChatProvider {
     // 当模型列表变化时通知 VS Code
     private readonly _onDidChange = new vscode.EventEmitter<void>();
     readonly onDidChangeLanguageModelChatInformation = this._onDidChange.event;
@@ -190,12 +190,12 @@ export class CLIProxyProvider implements vscode.LanguageModelChatProvider {
                     maxInputTokens,
                     maxOutputTokens,
                     capabilities,
-                    detail: `由 CLIProxyAPI 提供 (${serverUrl})`,
+                    detail: `由 ProxyHub (CLIProxyAPI) 提供 (${serverUrl})`,
                 };
             });
         } catch (err) {
             if (!options.silent) {
-                vscode.window.showErrorMessage(`CLIProxy: 无法连接到服务器 ${serverUrl}，请检查配置。\n${(err as Error).message}`);
+                vscode.window.showErrorMessage(`ProxyHub: 无法连接到服务器 ${serverUrl}，请检查配置。\n${(err as Error).message}`);
             }
             return [];
         }

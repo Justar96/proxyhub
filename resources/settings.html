@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-{{nonce}}';">
-    <title>CLIProxy Settings</title>
+    <title>ProxyHub Settings</title>
     <style>
         * {
             margin: 0;
@@ -441,7 +441,7 @@
 <body>
     <div class="container">
         <h1>
-            <span class="title-text" id="pageTitle">⚙️ CLIProxy Settings</span>
+            <span class="title-text" id="pageTitle">⚙️ ProxyHub Settings</span>
             <span class="status title-status" id="globalStatus"></span>
         </h1>
 
@@ -477,7 +477,7 @@
                         <input type="checkbox" id="logUsageStats" />
                         <label for="logUsageStats" id="logUsageStatsLabel">在输出面板记录 usage 统计</label>
                     </div>
-                    <div class="help-text" id="logUsageStatsHelp">当响应结尾包含 prompt_tokens 与 total_tokens 时，输出 usage JSON 到 CLIProxy 输出面板。</div>
+                    <div class="help-text" id="logUsageStatsHelp">当响应结尾包含 prompt_tokens 与 total_tokens 时，输出 usage JSON 到 ProxyHub 输出面板。</div>
                 </div>
                 <div class="form-group">
                     <div class="checkbox-group">
@@ -561,7 +561,7 @@
         const statusTimeouts = new Map();
         const translations = {
             zh: {
-                pageTitle: ' CLIProxy 设置',
+                pageTitle: ' ProxyHub 设置',
                 serverSectionTitle: '服务器基本配置',
                 serverUrlLabel: '服务器地址',
                 serverUrlHelp: 'CLIProxyAPI 服务器的运行地址。',
@@ -575,7 +575,7 @@
                 maxRepetitionCountLabel: '最大复读连续重复次数限制',
                 maxRepetitionCountHelp: '模型输出复读保护阈值，0 表示禁用。若开启最少设为 10 次。',
                 logUsageStatsLabel: '在输出面板记录 usage 统计',
-                logUsageStatsHelp: '当响应结尾包含 prompt_tokens 与 total_tokens 时，输出 usage JSON 到 CLIProxy 输出面板。',
+                logUsageStatsHelp: '当响应结尾包含 prompt_tokens 与 total_tokens 时，输出 usage JSON 到 ProxyHub 输出面板。',
                 logToolCallsLabel: '在输出面板记录工具函数调用',
                 logToolCallsHelp: '当模型触发 tool_calls 结束时，输出工具函数名和参数；参数解析失败时输出原始 arguments。',
                 logLevelLabel: '日志输出等级',
@@ -619,7 +619,7 @@
                 limitStatusSaved: '✅ 自定义规则已保存应用！'
             },
             en: {
-                pageTitle: 'CLIProxy Settings',
+                pageTitle: 'ProxyHub Settings',
                 serverSectionTitle: 'Server Settings',
                 serverUrlLabel: 'Server URL',
                 serverUrlHelp: 'Runtime address of the CLIProxyAPI server.',
@@ -633,7 +633,7 @@
                 maxRepetitionCountLabel: 'Maximum Consecutive Repetition Limit',
                 maxRepetitionCountHelp: 'Repetition protection threshold for model output. Set to 0 to disable. If enabled, set at least 10.',
                 logUsageStatsLabel: 'Log usage stats to output panel',
-                logUsageStatsHelp: 'When the final response includes prompt_tokens and total_tokens, output the usage JSON to the CLIProxy output channel.',
+                logUsageStatsHelp: 'When the final response includes prompt_tokens and total_tokens, output the usage JSON to the ProxyHub output channel.',
                 logToolCallsLabel: 'Log tool function calls to output panel',
                 logToolCallsHelp: 'When the model finishes tool_calls, output the function name and parameters; if parsing fails, output the raw arguments.',
                 logLevelLabel: 'Log Level',

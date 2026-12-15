@@ -1,0 +1,64 @@
+# VS Code Copilot custom model providers — state of the API (Dec 2026)
+
+Research notes for ProxyHub. Sources: `microsoft/vscode` `src/vscode-dts` (main), `microsoft/vscode-docs` release notes 1.103–1.152,
+and the [Language Model Chat Provider guide](https://code.visualstudio.com/api/extension-guides/ai/language-model-chat-provider).
+
+## Timeline
+
+| VS Code | What changed |
+|---|---|
+| 1.103 (Jul 2025) | `LanguageModelChatProvider` shipped as a proposed API |
+| 1.104 (Aug 2025) | API **finalized** (stable): `lm.registerLanguageModelChatProvider` + `contributes.languageModelChatProviders` |
+| 1.105 | Better edit tools for BYOK/custom models; vsce auto-adds the `language-models` Marketplace tag |
+| 1.106–1.107 | Language Models editor, **Add Models...** button, provider gear → `managementCommand` |
+| 1.109 (Jan 2026) | Proposed: providers declare a `configuration` JSON schema in the contribution; VS Code renders the UI, stores `secret` fields, and passes values in. Meant to **replace `managementCommand`** in time. Multiple configurations per provider |
+| 1.117 (Apr 2026) | BYOK opened to Copilot Business/Enterprise. Admins can turn it off with the "Bring Your Own Language Model Key" policy, which also covers extension-contributed providers |
+| 1.125 | **Install Model Providers** button: opens the Extensions view filtered to provider extensions |
+| 1.127 | Built-in Ollama provider deprecated in favor of an extension, so Microsoft is moving toward providers living in extensions |
+| 1.142 | Redesigned model picker with Copilot/BYOK tabs and per-model thinking-level and context-size controls (driven by `configurationSchema`) |
+
+## Stable API (safe for the Marketplace)
+
+```ts
+vscode.lm.registerLanguageModelChatProvider(vendor, provider)
+
+interface LanguageModelChatProvider<T extends LanguageModelChatInformation> {
+  onDidChangeLanguageModelChatInformation?: Event<void>;
+  provideLanguageModelChatInformation(options: { silent: boolean }, token): ProviderResult<T[]>;
+  provideLanguageModelChatResponse(model, messages, options /* tools, toolMode, modelOptions */, progress, token): Thenable<void>;
+  provideTokenCount(model, text: string | LanguageModelChatRequestMessage, token): Thenable<number>;
+}
+```
+
+- Model info includes `id, name, family, version, maxInputTokens, maxOutputTokens, tooltip?, detail?, capabilities { imageInput?, toolCalling?: boolean | number }`.
+- Input and output parts are `LanguageModelTextPart | LanguageModelToolCallPart | LanguageModelToolResultPart | LanguageModelDataPart`.
+- `silent: true` means do not prompt; return `[]` if the provider is not configured.
+
+## Proposed API (Insiders / `enabledApiProposals`, user must allow)
+
+- `chatProvider`: `maxContextWindowTokens`, `isBYOK`, `statusIcon` (being finalized, vscode#339168), `configurationSchema` (per-model options such as reasoning effort, shown in the picker), `warningText`/`infoText`, `capabilities.editTools` (`find-replace`, `multi-find-replace`, `apply-patch`, `code-rewrite`), `options.modelConfiguration`, `options.requestInitiator`, `PrepareLanguageModelChatModelOptions.configuration` (the 1.109 provider-config schema, now folded into this proposal).
+- `languageModelThinkingPart`: `LanguageModelThinkingPart` for streaming reasoning, plus `includeEncryptedThinking` for replaying reasoning state.
+- `languageModelSystem`: `LanguageModelChatMessageRole.System = 3`. **Copilot sends its system prompt with this role.**
+- `languageModelCapabilities`: `apiType` (ChatCompletions / Responses / Messages), `adaptiveThinking`.
+
+Pattern used by providers that ship on the Marketplace (for example Unify Chat Provider): list the proposals in `enabledApiProposals`. VS Code then asks the user to allow them. The extension must still work without them, so feature-detect at runtime (`'LanguageModelThinkingPart' in vscode`).
+
+## Gaps in the upstream code (fix first)
+
+1. `convertMessages` keeps only text parts. **Tool calls and tool results are dropped**, so multi-turn agent mode cannot work.
+2. Any role that is not User is mapped to `assistant`, so the system prompt (role 3) becomes an assistant message.
+3. Images (`LanguageModelDataPart`) are dropped even when `imageInput` is reported.
+4. `toolMode` (Required) is ignored. There is no `max_tokens` and no reasoning/thinking handling.
+5. Tool calls are emitted only when `finish_reason === "tool_calls"`. Some backends end with `stop`, so flush on stream end too.
+6. Capabilities and token limits are guessed from regexes on the model name. Allow overrides (the README documents `customTokenLimits`, but it is not implemented).
+7. The README and `resources/settings.html` describe settings that the source does not have (`logUsageStats`, `logToolCalls`, `logLevel`, `customTokenLimits`, a webview settings page).
+8. The API key is stored in plain settings. Move it to `context.secrets`.
+9. There is no LICENSE file upstream, even though the README says MIT.
+
+## Reference implementations
+
+- microsoft/vscode-extension-samples `chat-model-provider-sample` (minimal)
+- huggingface/huggingface-vscode-chat (stable API only, OpenAI-compatible)
+- smallmain/vscode-unify-chat-provider (uses proposals, multi-protocol)
+- maxdewald/vscode-universal-chat-provider (manages a CLIProxyAPI process itself)
+- microsoft/vscode `extensions/copilot` (Copilot Chat is now in-tree; BYOK providers live there)
